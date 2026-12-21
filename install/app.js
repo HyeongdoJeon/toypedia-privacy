@@ -51,6 +51,29 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (!root || !root.document) return;
 
+  // Keep previously shared installation links working without forwarding social click IDs.
+  function installPage(search) {
+    var input = new URLSearchParams(search || '');
+    var channel = input.get('utm_source');
+    var path = channel === 'instagram' || channel === 'threads' ? '/' + channel : '/';
+    var page = new URL(path, 'https://toypedia.expo.app');
+    ['utm_source', 'utm_medium', 'utm_campaign', 'pt', 'ct'].forEach(function (key) {
+      var value = clean(input.get(key));
+      if (path !== '/' && (key === 'utm_source' ||
+          (key === 'utm_medium' && value === 'social') ||
+          (key === 'utm_campaign' && value === 'ios_launch'))) return;
+      if (value) page.searchParams.set(key, value);
+    });
+    if (input.get('preview') === '1') page.searchParams.set('preview', '1');
+    return page.href;
+  }
+
+  if (root.location.hostname === 'hyeongdojeon.github.io' &&
+      /^\/toypedia-privacy\/install(?:\/index\.html|\/)?$/.test(root.location.pathname)) {
+    root.location.replace(installPage(root.location.search));
+    return;
+  }
+
   var links = buildLinks(root.location.search);
   var kind = platform(root.navigator.userAgent);
   var params = new URLSearchParams(root.location.search);
